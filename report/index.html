@@ -1,13 +1,100 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>建设中 · 报告页</title>
-</head>
-<body>
-<h1>建设中</h1>
-<p>关键词作战工具 · 报告页（关键词作战总表在线渲染）</p>
-<p><a href="/">返回首页</a></p>
-</body>
-</html>
+<title>作战总表 · 关键词作战工具</title>
+<link rel="stylesheet" href="/assets/kw.css"></head>
+<body><div class="wrap">
+<div class="top"><div class="brand">🚌 关键词作战总表<span id="meta"></span></div>
+<div class="row"><a href="/tool/">← 工具页</a>
+<button class="ghost" id="csv">导出 CSV</button>
+<button class="ghost" onclick="KW.signOut()">退出</button></div></div>
+
+<div id="kpis" class="kpis"></div>
+<div class="card">
+<div class="tabs" id="tabs"></div>
+<div class="tblwrap"><table><thead><tr id="head"></tr></thead>
+<tbody id="body"><tr><td>加载中…</td></tr></tbody></table></div>
+<div id="err" class="err"></div>
+</div></div>
+<script src="/assets/config.js"></script><script src="/assets/kw.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const COLS=[
+ ["keyword","搜索词",v=>KW.esc(v)],
+ ["bucket","桶",v=>`<span class="tag ${KW.esc(v)}">${KW.esc(v)}</span>`],
+ ["impressions","曝光",KW.fmtInt],["clicks","点击",KW.fmtInt],
+ ["ctr","CTR",KW.fmtPct],["spend","花费",KW.fmtUsd],["orders","订单",KW.fmtInt],
+ ["sales","销售额",KW.fmtUsd],["cvr","CVR",KW.fmtPct],["acos","ACOS",KW.fmtPct],
+ ["cpc","CPC",KW.fmtUsd],["advice","建议",v=>KW.esc(v||"")]
+];
+const BUCKETS=["全部","出单词","高点击零转化","高花费零单","低曝光"];
+let rows=[],bucket="全部",sortKey="spend",sortDir=-1,task=null;
+
+function render(){
+  const view=rows.filter(r=>bucket==="全部"||r.bucket===bucket)
+    .slice().sort((a,b)=>{
+      const x=a[sortKey],y=b[sortKey];
+      return (typeof x==="string"?String(x).localeCompare(String(y)):Number(x||0)-Number(y||0))*sortDir;
+    });
+  $("head").innerHTML=COLS.map(c=>
+    `<th data-k="${c[0]}">${c[1]}${sortKey===c[0]?(sortDir<0?" ↓":" ↑"):""}</th>`).join("");
+  document.querySelectorAll("#head th").forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k;
+    if(sortKey===k) sortDir*=-1; else {sortKey=k;sortDir=-1;}
+    render();
+  });
+  $("body").innerHTML=view.length?view.map(r=>
+    "<tr>"+COLS.map(c=>`<td>${c[2](r[c[0]])}</td>`).join("")+"</tr>").join("")
+    :'<tr><td colspan="12">这个桶里没有词。</td></tr>';
+  $("tabs").innerHTML=BUCKETS.map(b=>{
+    const n=b==="全部"?rows.length:rows.filter(r=>r.bucket===b).length;
+    return `<button class="${bucket===b?"on":""}" data-b="${b}">${b} ${n}</button>`;
+  }).join("");
+  document.querySelectorAll("#tabs button").forEach(btn=>btn.onclick=()=>{bucket=btn.dataset.b;render();});
+}
+
+function kpis(){
+  const sum=k=>rows.reduce((a,r)=>a+Number(r[k]||0),0);
+  const spend=sum("spend"),sales=sum("sales"),orders=sum("orders"),clicks=sum("clicks");
+  const waste=rows.filter(r=>r.bucket==="高点击零转化"||r.bucket==="高花费零单")
+    .reduce((a,r)=>a+Number(r.spend||0),0);
+  $("kpis").innerHTML=[
+    ["搜索词",KW.fmtInt(rows.length)],["总花费",KW.fmtUsd(spend)],
+    ["总销售额",KW.fmtUsd(sales)],["订单",KW.fmtInt(orders)],
+    ["整体 ACOS",sales?KW.fmtPct(spend/sales):"—"],
+    ["浪费桶花费",KW.fmtUsd(waste)]
+  ].map(x=>`<div class="kpi"><b>${x[1]}</b><span>${x[0]}</span></div>`).join("");
+}
+
+$("csv").onclick=()=>{
+  const head=COLS.map(c=>c[1]).join(",");
+  const lines=rows.map(r=>COLS.map(c=>{
+    const v=String(r[c[0]]==null?"":r[c[0]]);
+    return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;
+  }).join(","));
+  const blob=new Blob(["\ufeff"+head+"\n"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=`作战总表_${(task&&task.asin)||"kw"}.csv`; a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+(async()=>{
+  const me=await KW.requireAuth(); if(!me) return;
+  const id=new URLSearchParams(location.search).get("id");
+  if(!id){$("err").textContent="链接缺任务 id，去工具页选一份报告。";return;}
+  try{
+    const tasks=await KW.rest(`kw_tasks?select=id,asin,status,error_message,created_at&id=eq.${id}`);
+    task=tasks[0];
+    if(!task){$("err").textContent="找不到这个任务（或不属于当前账号）。";return;}
+    $("meta").textContent=`${task.asin||""} · ${task.status} · ${(task.created_at||"").slice(0,10)}`;
+    if(task.status!=="已完成"){
+      $("body").innerHTML=`<tr><td>任务${KW.esc(task.status)}${task.error_message?"："+KW.esc(task.error_message):"，稍后刷新。"}</td></tr>`;
+      if(task.status==="待处理"||task.status==="进行中") setTimeout(()=>location.reload(),8000);
+      return;
+    }
+    rows=await KW.rest(`kw_task_keywords?select=*&task_id=eq.${id}&order=spend.desc&limit=2000`);
+    kpis(); render();
+  }catch(e){ $("err").textContent="加载失败："+e.message; }
+})();
+</script></body></html>
