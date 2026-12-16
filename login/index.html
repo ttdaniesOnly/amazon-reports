@@ -15,10 +15,10 @@
 const $=id=>document.getElementById(id);
 async function login(){
   $("go").disabled=true;$("err").textContent="";
-  try{ await KW.signIn($("email").value.trim(),$("pwd").value); location.href="/tool/"; }
+  try{ await KW.signIn($("email").value.trim(),$("pwd").value); location.href=new URLSearchParams(location.search).get("next")||"/tool/"; }
   catch(e){ $("err").textContent="登录失败："+e.message; $("go").disabled=false; }
 }
 $("go").onclick=login;
 $("pwd").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
-if(KW.session()) location.href="/tool/";
+if(KW.session()) location.href=new URLSearchParams(location.search).get("next")||"/tool/";
 </script></body></html>
