@@ -46,7 +46,7 @@ body{margin:0;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHe
     <a href="#reports">广告报表</a>
     <a href="/report/">作战总表</a>
   </div>
-  <a class="btn btn-p btn-sm" href="/login/">登录</a>
+  <a class="btn btn-p btn-sm" id="authBtn" href="/login/">登录</a>
 </nav>
 
 <section class="hero">
@@ -104,6 +104,18 @@ body{margin:0;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHe
   <span>Built by minibus · static site, data served from a private warehouse</span>
   <span><a href="/tool/" style="color:var(--acc)">关键词工具</a> · <a href="/login/" style="color:var(--acc)">登录</a></span>
 </footer>
+<script>
+(function(){
+  var s=null; try{s=JSON.parse(localStorage.getItem("kw-session")||"null");}catch(e){}
+  var logged=!!(s&&s.access_token);
+  if(logged){var b=document.getElementById("authBtn");b.textContent="已登录 · 进入工具";b.href="/tool/";}
+  document.querySelectorAll('a[href^="/tool"],a[href^="/report"]').forEach(function(a){
+    a.addEventListener("click",function(ev){
+      if(!logged){ev.preventDefault();location.href="/login/?next="+encodeURIComponent(a.getAttribute("href"));}
+    });
+  });
+})();
+</script>
 <script src="assets/config.js"></script>
 <script src="assets/app.js"></script>
 </body>
