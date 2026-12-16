@@ -21,7 +21,11 @@
 const $=id=>document.getElementById(id);
 const COLS=[
  ["keyword","搜索词",v=>KW.esc(v)],
+ ["campaign","活动",v=>KW.esc(v||"")],
  ["bucket","桶",v=>`<span class="tag ${KW.esc(v)}">${KW.esc(v)}</span>`],
+ ["action","规则动作",v=>KW.esc(v||"")],
+ ["zone","CPA区",v=>KW.esc(v||"")],
+ ["cpa","CPA",v=>v==null?"—":KW.fmtUsd(v)],
  ["impressions","曝光",KW.fmtInt],["clicks","点击",KW.fmtInt],
  ["ctr","CTR",KW.fmtPct],["spend","花费",KW.fmtUsd],["orders","订单",KW.fmtInt],
  ["sales","销售额",KW.fmtUsd],["cvr","CVR",KW.fmtPct],["acos","ACOS",KW.fmtPct],
