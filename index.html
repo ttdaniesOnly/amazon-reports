@@ -1,83 +1,110 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>minibus · Amazon Ads Reports</title>
-  <meta name="description" content="Aggregated Amazon Sponsored Products performance — spend, sales, ACOS and daily trends." />
-  <link rel="stylesheet" href="assets/style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>minibus · 亚马逊广告决策工具</title>
+<meta name="description" content="minibus — 关键词作战工具与广告报表，为亚马逊卖家的每周决策而建。">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+:root{--ink:#181d26;--mut:#5c6b73;--acc:#1f4e5f;--line:#e3e8ec}
+body{margin:0;font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);
+ background:radial-gradient(ellipse 80% 55% at 18% 0%,rgba(200,180,255,.35),transparent 60%),
+ radial-gradient(ellipse 70% 50% at 85% 5%,rgba(255,180,200,.3),transparent 55%),
+ radial-gradient(ellipse 70% 60% at 55% 30%,rgba(170,210,255,.3),transparent 60%),#fdfcff}
+.nav{display:flex;align-items:center;justify-content:space-between;max-width:1180px;margin:0 auto;padding:22px 28px}
+.logo{text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.logo b{font-size:23px;letter-spacing:.03em}
+.logo span{font-size:12.5px;color:var(--mut)}
+.nav-links{display:flex;gap:6px}
+.nav-links a{color:#333840;text-decoration:none;font-size:14.5px;padding:8px 14px;border-radius:9px}
+.nav-links a:hover{background:rgba(255,255,255,.75)}
+.btn{display:inline-flex;align-items:center;gap:7px;text-decoration:none;border-radius:12px;padding:13px 22px;font-size:15px;border:1px solid transparent}
+.btn-p{background:#181d26;color:#fff}.btn-p:hover{background:#252c3a}
+.btn-s{background:#fff;color:var(--ink);border-color:var(--line)}.btn-s:hover{background:#f8fafc}
+.btn-sm{padding:9px 16px;font-size:14px}
+.hero{max-width:1180px;margin:0 auto;padding:64px 28px 30px;text-align:center}
+.hero h1{font-size:clamp(30px,5vw,50px);line-height:1.18;margin:0 0 16px;letter-spacing:.01em}
+.hero p{color:var(--mut);font-size:16.5px;line-height:1.65;max-width:640px;margin:0 auto 28px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.tools{max-width:1180px;margin:34px auto 10px;padding:0 28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:rgba(255,255,255,.88);border:1px solid var(--line);border-radius:16px;padding:24px;text-decoration:none;color:var(--ink);transition:box-shadow .15s,transform .15s}
+.card:hover{box-shadow:0 10px 30px rgba(24,29,38,.09);transform:translateY(-2px)}
+.card .ic{font-size:26px}.card h3{margin:12px 0 8px;font-size:18px}
+.card p{margin:0;color:var(--mut);font-size:14px;line-height:1.6}
+.card .go{margin-top:14px;color:var(--acc);font-weight:600;font-size:14px}
+.container{max-width:1180px;margin:0 auto;padding:10px 28px 40px}
+.footer{max-width:1180px;margin:0 auto;padding:22px 28px 36px;color:var(--mut);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+@media(max-width:640px){.nav-links{display:none}}
+</style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="logo">🚌</span>
-      <span class="brand-name">minibus</span>
-      <span class="brand-sub">Amazon Ads Reports</span>
-    </div>
-    <div class="meta">
-      <span id="generated" class="pill">loading…</span>
-    </div>
-  </header>
+<nav class="nav">
+  <a class="logo" href="/"><b>🚌 minibus</b><span>亚马逊卖家的每周决策工具</span></a>
+  <div class="nav-links">
+    <a href="/tool/">关键词工具</a>
+    <a href="#reports">广告报表</a>
+    <a href="/report/">作战总表</a>
+  </div>
+  <a class="btn btn-p btn-sm" href="/login/">登录</a>
+</nav>
 
-  <main class="container">
-    <section class="hero">
-      <h1>Sponsored Products performance, on autopilot.</h1>
-      <p>Daily pulls of <strong>Search term</strong>, <strong>Targeting</strong> and <strong>Placement</strong>
-         reports from Amazon Ads, aggregated into a private warehouse and published here as
-         monthly &amp; daily totals. Raw rows are never exposed.</p>
-    </section>
+<section class="hero">
+  <h1>广告决策，先看依据，再动手。</h1>
+  <p>上传搜索词报表，自动分桶、CPA 两条线判区、否词三保护——规则算动作，人只做审批。</p>
+  <div class="cta">
+    <a class="btn btn-p" href="/tool/">进入关键词工具 →</a>
+    <a class="btn btn-s" href="#reports">查看广告报表</a>
+  </div>
+</section>
 
-    <section id="empty" class="empty" hidden>
-      <p>No reports published yet.</p>
-      <p class="hint">Once <code>amcreport</code> ingests the first SP reports, totals will appear here automatically.</p>
-    </section>
+<section class="tools">
+  <a class="card" href="/tool/">
+    <div class="ic">🎯</div><h3>关键词作战工具</h3>
+    <p>搜索词报表一键生成作战总表：活动维度拆分、加码/保持/降价三区、路径浪费识别。</p>
+    <div class="go">打开工具 →</div>
+  </a>
+  <a class="card" href="#reports">
+    <div class="ic">📊</div><h3>广告报表</h3>
+    <p>Sponsored Products 月度与日度汇总：花费、销售额、ACOS 趋势，原始行永不暴露。</p>
+    <div class="go">查看报表 →</div>
+  </a>
+  <a class="card" href="/login/">
+    <div class="ic">🔐</div><h3>登录</h3>
+    <p>工具与作战总表需登录后使用，数据按账号隔离。</p>
+    <div class="go">去登录 →</div>
+  </a>
+</section>
 
-    <section id="kpis" class="kpis" hidden></section>
+<main class="container" id="reports">
+  <p style="color:var(--mut);font-size:13px">数据状态：<span id="generated" class="pill">loading…</span></p>
+  <section id="empty" class="empty" hidden>
+    <p>No reports published yet.</p>
+    <p class="hint">Once <code>amcreport</code> ingests the first SP reports, totals will appear here automatically.</p>
+  </section>
+  <section id="kpis" class="kpis" hidden></section>
+  <section id="monthly-wrap" class="panel" hidden>
+    <div class="panel-head"><h2>Monthly totals</h2><span class="panel-sub">spend · sales · ACOS by month</span></div>
+    <div class="table-scroll"><table class="data">
+      <thead><tr><th>Month</th><th>Market</th><th class="num">Impressions</th><th class="num">Clicks</th><th class="num">Spend</th><th class="num">Sales</th><th class="num">Orders</th><th class="num">ACOS</th><th class="num">Days</th></tr></thead>
+      <tbody id="monthly-body"></tbody>
+    </table></div>
+  </section>
+  <section id="daily-wrap" class="panel" hidden>
+    <div class="panel-head"><h2>Daily trend</h2><span class="panel-sub">last 30 days</span></div>
+    <div id="chart" class="chart"></div>
+    <div class="table-scroll"><table class="data">
+      <thead><tr><th>Date</th><th>Market</th><th class="num">Impressions</th><th class="num">Clicks</th><th class="num">Spend</th><th class="num">Sales</th><th class="num">Orders</th><th class="num">ACOS</th></tr></thead>
+      <tbody id="daily-body"></tbody>
+    </table></div>
+  </section>
+</main>
 
-    <section id="monthly-wrap" class="panel" hidden>
-      <div class="panel-head">
-        <h2>Monthly totals</h2>
-        <span class="panel-sub">spend · sales · ACOS by month</span>
-      </div>
-      <div class="table-scroll">
-        <table class="data">
-          <thead>
-            <tr>
-              <th>Month</th><th>Market</th><th class="num">Impressions</th><th class="num">Clicks</th>
-              <th class="num">Spend</th><th class="num">Sales</th><th class="num">Orders</th>
-              <th class="num">ACOS</th><th class="num">Days</th>
-            </tr>
-          </thead>
-          <tbody id="monthly-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="daily-wrap" class="panel" hidden>
-      <div class="panel-head">
-        <h2>Daily trend</h2>
-        <span class="panel-sub">last 30 days</span>
-      </div>
-      <div id="chart" class="chart"></div>
-      <div class="table-scroll">
-        <table class="data">
-          <thead>
-            <tr>
-              <th>Date</th><th>Market</th><th class="num">Impressions</th><th class="num">Clicks</th>
-              <th class="num">Spend</th><th class="num">Sales</th><th class="num">Orders</th><th class="num">ACOS</th>
-            </tr>
-          </thead>
-          <tbody id="daily-body"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <span>Built by minibus · static site, data served from a private warehouse</span>
-  </footer>
-
-  <script src="assets/config.js"></script>
-  <script src="assets/app.js"></script>
+<footer class="footer">
+  <span>Built by minibus · static site, data served from a private warehouse</span>
+  <span><a href="/tool/" style="color:var(--acc)">关键词工具</a> · <a href="/login/" style="color:var(--acc)">登录</a></span>
+</footer>
+<script src="assets/config.js"></script>
+<script src="assets/app.js"></script>
 </body>
 </html>
