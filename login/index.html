@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>登录 · 关键词作战工具</title>
+<link rel="stylesheet" href="/assets/kw.css"></head>
+<body><div class="wrap"><div class="login card">
+<h1>关键词作战工具</h1><p class="sub">登录后上传搜索词报表，自动出作战总表。</p>
+<label>邮箱</label><input id="email" type="email" value="kwops@minibus.work" autocomplete="username">
+<label>密码</label><input id="pwd" type="password" autocomplete="current-password">
+<p style="margin-top:18px"><button id="go" style="width:100%">登录</button></p>
+<div id="err" class="err"></div>
+</div></div>
+<script src="/assets/config.js"></script><script src="/assets/kw.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+async function login(){
+  $("go").disabled=true;$("err").textContent="";
+  try{ await KW.signIn($("email").value.trim(),$("pwd").value); location.href="/tool/"; }
+  catch(e){ $("err").textContent="登录失败："+e.message; $("go").disabled=false; }
+}
+$("go").onclick=login;
+$("pwd").addEventListener("keydown",e=>{if(e.key==="Enter")login();});
+if(KW.session()) location.href="/tool/";
+</script></body></html>
