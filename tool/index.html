@@ -11,6 +11,14 @@
 <h2>新建任务</h2>
 <label>ASIN（必填，用来标识这份报表属于哪个产品）</label>
 <input id="asin" type="text" placeholder="如 B0H9H7PT6Z" maxlength="20">
+<label>售价 $ / 单件毛利 $（广告前）/ 广告单占比 % — 算 CPA 两条线用，可后补</label>
+<div class="row">
+<input id="price" type="text" inputmode="decimal" placeholder="售价 如 14.99" style="flex:1">
+<input id="margin" type="text" inputmode="decimal" placeholder="单件毛利 如 8.68" style="flex:1">
+<input id="adshare" type="text" inputmode="decimal" placeholder="广告单占比% 如 50" style="flex:1">
+</div>
+<label>核心词（逗号分隔，受保护不许否，可空）</label>
+<input id="core" type="text" placeholder="ceremonial grade matcha powder, matcha ceremonial grade">
 <label>搜索词报表（.xlsx / .csv，亚马逊广告后台导出原文件即可）</label>
 <input id="file" type="file" accept=".xlsx,.xlsm,.csv">
 <p style="margin-top:16px"><button id="go">上传并生成作战总表</button></p>
@@ -55,8 +63,12 @@ async function submit(){
     const path=`${me.user.id}/${tid}.${ext}`;
     $("msg").className="ok"; $("msg").textContent="上传中…";
     await KW.uploadReport(f,path);
+    const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v;};
+    const share=num("adshare");
     await KW.rest("kw_tasks",{method:"POST",body:JSON.stringify(
-      {id:tid,user_id:me.user.id,asin:asin,report_path:path,status:"待处理"})});
+      {id:tid,user_id:me.user.id,asin:asin,report_path:path,status:"待处理",
+       price:num("price"),unit_margin:num("margin"),
+       ad_share:share==null?null:share/100,core_terms:$("core").value.trim()||null})});
     $("msg").textContent="已提交，工人处理中（通常 1 分钟内）。下方任务列表会自动刷新。";
     loadTasks();
   }catch(e){ $("msg").className="err"; $("msg").textContent="提交失败："+e.message; }
