@@ -180,9 +180,15 @@ function renderReport(){
  const r=rows();const colors=['#c77414','#0f766e','#d9a05b','#c9b896','#8a7f6a','#7d8fa3','#b7c0c9','#d8d3c8'];
  const withShare=r.map((x,i)=>({x,share:parseFloat((shelfExtra[i]||{}).traffic_share),dep:(shelfExtra[i]||{}).dependency})).filter(o=>!isNaN(o.share));
  if(withShare.length){const total=withShare.reduce((a,o)=>a+o.share,0);
-  document.getElementById('shareView').innerHTML=`<b>${v('challenge')}</b> <span class="hint">份额${total<40?'分散 · 有机会抢':total<70?'头部集中':'高度集中'}</span>
-  <div style="display:flex;height:26px;border-radius:6px;overflow:hidden;margin:10px 0;background:#eceae4">${withShare.map((o,i)=>`<div style="width:${o.share}%;background:${colors[i%8]}" title="${o.x[1]} ${o.share}%"></div>`).join('')}</div>
-  <div style="font-size:13px;line-height:1.9">${withShare.map((o,i)=>`<span style="color:${colors[i%8]}">■</span> ${o.x[1]} <b>${o.share}%</b>${o.dep?` · 依赖${o.dep}%`:''}`).join(' &nbsp; ')}</div>`}
+  const top=withShare.slice(0,8),rest=withShare.slice(8),restShare=rest.reduce((a,o)=>a+o.share,0);
+  const segs=top.map((o,i)=>({label:o.x[1],share:o.share,dep:o.dep,color:colors[i%8]}));
+  if(rest.length)segs.push({label:`其他 ${rest.length} 家`,share:+restShare.toFixed(2),dep:'',color:'#d8d3c8'});
+  document.getElementById('shareView').innerHTML=`<div style="font-size:18px;font-weight:700">${v('challenge')} <span class="hint" style="font-weight:400">前16合计 ${total.toFixed(1)}% · ${total<40?'份额分散 · 有机会抢':total<70?'头部集中':'高度集中'}</span></div>
+  <div style="display:flex;height:38px;border-radius:8px;overflow:hidden;margin:12px 0;background:#eceae4">${segs.map(o=>`<div style="width:${o.share}%;background:${o.color};color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;min-width:${o.share>=3?'34px':'0'}" title="${o.label} ${o.share}%">${o.share>=3?o.share+'%':''}</div>`).join('')}</div>
+  <div class="tblwrap"><table><thead><tr><th></th><th>产品</th><th>份额</th><th>依赖度</th><th>价格</th><th>评论</th></tr></thead><tbody>
+  ${top.map((o,i)=>`<tr><td><span style="color:${colors[i%8]};font-size:16px">■</span></td><td>${o.x[1]}</td><td><b>${o.share}%</b></td><td>${o.dep?o.dep+'%':'—'}</td><td>$${o.x[2]}</td><td>${o.x[3]}</td></tr>`).join('')}
+  ${rest.length?`<tr><td><span style="color:#d8d3c8;font-size:16px">■</span></td><td>其他 ${rest.length} 家</td><td><b>${restShare.toFixed(2)}%</b></td><td>—</td><td></td><td></td></tr>`:''}
+  </tbody></table></div>`}
  const rr=genRows('rankTbl').filter(x=>x.some(Boolean));
  if(rr.length)document.getElementById('matrixView').innerHTML='<div class="tblwrap"><table><thead><tr><th>关键词</th><th>我的自然位</th><th>我的广告位</th><th>标杆</th><th>标杆自然位</th><th>差距</th><th>标杆/建议</th></tr></thead><tbody>'+
   rr.map(x=>`<tr><td><b>${x[0]}</b></td><td>${x[1]||'未上榜'}</td><td>${x[2]||'—'}</td><td>${x[3]}</td><td>${x[4]}</td><td>${x[5]}</td><td>${x[6]||''}</td></tr>`).join('')+'</tbody></table></div>';
