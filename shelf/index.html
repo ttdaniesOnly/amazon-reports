@@ -1,0 +1,195 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>货架洞察工具</title><link rel="stylesheet" href="../assets/kw.css">
+<style>textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-family:inherit;min-height:64px}select{padding:8px;border:1px solid var(--line);border-radius:8px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.grid2{grid-template-columns:1fr}}.pile{border:1px solid var(--line);border-radius:10px;padding:14px}.pile b{font-size:14px}.pile p{color:var(--mut);font-size:12px;margin:4px 0 8px}td input{width:100%;border:0;background:transparent;font-size:13px;padding:2px}td{text-align:left!important;white-space:normal!important;min-width:0!important}.flag{background:#fff4e0;color:#8a5a00}.shot{max-width:100%;border-radius:10px;border:1px solid var(--line);margin-top:10px}.hint{color:var(--mut);font-size:12px}</style></head>
+<body><div class="wrap">
+<div class="top"><div class="brand">货架洞察工具<span>列战场 → 挑战场 → 看货架 → 凭什么被选中</span></div><a href="../">← 首页</a></div>
+<p class="sub">按于新第5期《货架逻辑》+第6期《拆解用户在选择什么》+第9期《五个模块》框架。内容自动存在本机浏览器，填完导出作业 Markdown。预填的是 MixManor 抹茶示例，可直接改。</p>
+
+
+<div class="card"><h2>数据导入（标准格式）</h2>
+<p class="sub">浏览器抓取（卖家精灵/SIF）与手动导出统一成同一种 CSV，上传后自动填表。表头必须一致，顺序可不同，多余列忽略。</p>
+<div class="row">
+<button class="ghost" onclick="dlTpl('shelf')">下载货架模板</button>
+<button class="ghost" onclick="dlTpl('rank')">下载自然位模板</button>
+<button class="ghost" onclick="dlTpl('comp')">下载竞对模板</button>
+<button class="ghost" onclick="dlTpl('neg')">下载搜索词模板</button>
+</div>
+<label>上传 CSV（自动识别是货架/自然位/竞对/搜索词）</label><input type="file" id="importFile" accept=".csv,.tsv,.txt">
+<p class="hint" id="importMsg"></p>
+<p class="hint">货架列：position,brand,price,reviews,rating,ad_type,main_image_note,traffic_share,dependency（后两列可选，格局图用）<br>
+自然位列：keyword,my_organic_rank,my_ad_rank,benchmark,benchmark_rank,judgment<br>
+竞对列：asin_brand,price,rating,reviews,monthly_sales,launch_date,bsr,variants,video_aplus_store,images<br>
+搜索词列：term,clicks,spend,orders</p></div>
+
+<div class="card"><h2>报告视图（格局图 + 标杆矩阵）</h2>
+<p class="sub">核心词流量份额格局：这个词的头部流量被谁吃掉 · 依赖度=该词占对方自身流量比例。份额最大者=详情页最贴合该词需求的人。</p>
+<div id="shareView"><p class="hint">导入带 traffic_share 列的货架 CSV 后自动生成。</p></div>
+<h2 style="margin-top:20px">关键词 × 标杆矩阵</h2><div id="matrixView"><p class="hint">导入自然位 CSV 后自动生成。</p></div>
+<h2 style="margin-top:20px">竞对差距表（特征答了没）</h2><div id="gapView"><p class="hint">在第9节填品类特征覆盖后自动生成。</p></div></div>
+<div class="card"><h2>0. 基本信息</h2><div class="grid2">
+<div><label>品类 / 产品</label><input type="text" id="cat"></div>
+<div><label>站点</label><input type="text" id="site"></div></div></div>
+
+<div class="card"><h2>1. 列战场：五堆词（每堆 2-3 个，一行一个）</h2><div class="grid2" id="piles"></div></div>
+
+<div class="card"><h2>2. 挑战场</h2>
+<label>挑的词</label><input type="text" id="challenge">
+<label>一句话为什么挑它</label><textarea id="challengeWhy"></textarea></div>
+
+<div class="card"><h2>3. 看货架（重头戏）</h2>
+<label>真搜这个词，上传首页截图</label><input type="file" id="shotFile" accept="image/*"><img id="shotImg" class="shot" style="display:none">
+<label>前排产品（逐行填：位置 / 品牌产品 / 价格$ / 评论数 / 评分 / 广告还是自然 / 主图在答什么）</label>
+<div class="tblwrap"><table id="shelfTbl"><thead><tr><th>位置</th><th>品牌/产品</th><th>价格$</th><th>评论数</th><th>评分</th><th>广告/自然</th><th>主图在答什么</th><th>标记</th></tr></thead><tbody></tbody></table></div>
+<div class="row" style="margin-top:10px"><button class="ghost" onclick="addRow()">+ 加一行</button><span class="hint">自动标记：评论少（&lt;前排中位数一半）且价格不低（≥中位数）却在前排 = 重点拆它</span></div>
+<label>谁在经常买位置？买单量爬位，还是占坑位？</label><textarea id="adBuyer"></textarea>
+<label>它们凭什么能上去？为什么有些低价的排在后面？</label><textarea id="whyFront"></textarea>
+<label>这个词下用户要完成什么任务？哪个产品是最优解，为什么？</label><textarea id="userTask"></textarea></div>
+
+<div class="card"><h2>4. 读人 + 确认清单</h2>
+<label>读人：搜这个词的是什么人？什么场景？最注重什么？</label><textarea id="persona"></textarea>
+<label>确认清单 5 条（一行一条；先凭读人写，再用前排主图+差评校对）</label><textarea id="checklist" style="min-height:110px"></textarea></div>
+
+<div class="card"><h2>5. 检查赢图（前排第 1 名）</h2>
+<label>赢图是谁</label><input type="text" id="winner">
+<div class="grid2">
+<div><label>任务一 吸睛</label><textarea id="t1"></textarea></div>
+<div><label>任务二 说清这是什么（一眼认出品类形态）</label><textarea id="t2"></textarea></div>
+<div><label>任务三 说清和别人不一样（凭什么选你）</label><textarea id="t3"></textarea></div>
+<div><label>任务四 确认清单逐条（画面答/文字答/没答）</label><textarea id="t4" style="min-height:110px"></textarea></div></div>
+<label>追进详情页：挑一条“没答”的，看副图/A+ 怎么答</label><textarea id="detail"></textarea>
+<label>解释一个“销量高却排在后面”（每个词一张考卷）</label><textarea id="explainBack"></textarea></div>
+
+<div class="card"><h2>6. 下判断</h2>
+<label>赢图赢在四任务的哪一个？确认清单哪条前排全都没答好 = 你的机会</label><textarea id="judge"></textarea>
+<label>虚拟一版你的主图（每个元素标：四任务哪一个 + 答确认清单哪一条）</label><textarea id="virtualMain" style="min-height:110px"></textarea>
+<label>收尾：这次逛货架，最意外的发现</label><textarea id="surprise"></textarea></div>
+
+
+<div class="card"><h2>7. 自然位标杆（模块1）</h2><p class="sub">每个词一张考卷：我的自然位离标杆差多远。差距=我的自然位−标杆自然位，正数=落后。未上榜填 —。</p>
+<div class="tblwrap"><table id="rankTbl"><thead><tr><th>关键词</th><th>我的自然位</th><th>我的广告位</th><th>标杆 ASIN/品牌</th><th>标杆自然位</th><th>差距</th><th>判断：广告补还是修Listing</th></tr></thead><tbody></tbody></table></div>
+<button class="ghost" onclick="addGen('rankTbl')" style="margin-top:10px">+ 加一行</button></div>
+
+<div class="card"><h2>8. 否定词清单（模块2）</h2>
+<label>粘贴搜索词报表（每行：词,点击,花费,订单；逗号或Tab分隔，可带表头）</label><textarea id="negInput" style="min-height:110px" placeholder="matcha whisk,25,18.50,0"></textarea>
+<div class="row"><span>点击门槛 <input type="text" id="negClick" value="15" style="width:60px"></span><span>CVR线% <input type="text" id="negCvr" value="2" style="width:60px"></span><button onclick="runNeg()">筛否词候选</button></div>
+<div id="negOut" style="margin-top:12px"></div>
+<label>可复制否定框（精准否定一段 / 词组否定一段，慎否不进框）</label><textarea id="negCopy" style="min-height:90px"></textarea></div>
+
+<div class="card"><h2>9. 竞对对比（模块3，3-5家）</h2>
+<label>业务档案（一行一家：ASIN/品牌,价格,星级,评论,月销,上架,BSR,变体,视频/A+/旗舰店,图片数）</label><textarea id="compArchive" style="min-height:90px"></textarea>
+<label>品类特征覆盖（特征清单从数据来、清洗后用；一行一条：特征(销量占比) | 自己怎么表述 | 竞对A | 竞对B | 差距判断 优/劣/持平/共同缺口）</label><textarea id="compFeature" style="min-height:110px"></textarea>
+<label>每家最硬的一张牌（一行一家）</label><textarea id="compCard"></textarea></div>
+
+<div class="card"><h2>10. 图片与卖点诊断（模块4）</h2>
+<label>确认清单×图片矩阵（一行一条：要素 | 自己第几张确认/画面直给·小字图标·没答 | 竞品第几张 | 补图建议：构图/视角/放什么）</label><textarea id="imgMatrix" style="min-height:110px"></textarea>
+<label>自己 vs 竞品要素对比 + 真打算改的一张图</label><textarea id="imgCompare"></textarea></div>
+
+<div class="card"><h2>11. 广告诊断与动作清单（模块5）</h2>
+<label>三条规矩（带数字、带条件、带回撤线）</label><textarea id="adRules" style="min-height:90px">1. 自然位进前三且连续两周稳住：竞价降20%；降完出单跌超15%调回来。
+2. 自然位深/未上榜但广告出单：____
+3. ACOS高但自然位在爬：容忍到____</textarea>
+<label>动作清单（一行一条：词 | 守/降/停/加/观察 | 一句话理由带数字 | 观察退出条件）先止损再赚钱排序</label><textarea id="adActions" style="min-height:110px"></textarea></div>
+<div class="row"><button onclick="exportMd()">导出作业 Markdown</button><button class="ghost" onclick="if(confirm('清空重填？')){localStorage.removeItem(KEY);location.reload()}">清空</button><span class="hint" id="saved"></span></div>
+</div>
+<script>
+const KEY='shelf-insight-v1';
+const PILES=[['品类词','这是什么——人最多，也最挤'],['场景词','在哪用'],['人群词','给谁用'],['规格功能词','要什么样的'],['痛点词','怕什么——量小，但最清楚自己要什么']];
+const pilesEl=document.getElementById('piles');
+PILES.forEach((p,i)=>{pilesEl.innerHTML+=`<div class="pile"><b>${p[0]}</b><p>${p[1]}</p><textarea id="pile${i}"></textarea></div>`});
+const FIELDS=['cat','site','pile0','pile1','pile2','pile3','pile4','challenge','challengeWhy','adBuyer','whyFront','userTask','persona','checklist','winner','t1','t2','t3','t4','detail','explainBack','judge','virtualMain','surprise','negInput','negClick','negCvr','negCopy','compArchive','compFeature','compCard','imgMatrix','imgCompare','adRules','adActions'];
+const DEFAULTS={cat:'MixManor 有机仪式级抹茶粉（30g / 50g）',site:'Amazon US',
+pile0:'matcha powder\nceremonial grade matcha powder',pile1:'matcha for latte\nmatcha for baking',pile2:'matcha for beginners',pile3:'organic ceremonial grade matcha\nsingle cultivar matcha',pile4:'matcha not bitter\nunsweetened matcha powder',
+challenge:'matcha ceremonial grade',challengeWhy:'SQP 显示我方流量正迁移到这个词，且它最贴合“有机仪式级”定位，是单科最该拿下的考卷。',
+persona:'想用抹茶替代咖啡、要平静专注的上班族；怕苦、怕买到假仪式级，预算敏感但愿意为可信来源付费。',
+checklist:'1. 是不是真仪式级（颜色/来源能不能证明）\n2. 苦不苦、涩不涩\n3. 有机认证真不真、产地在哪\n4. 会不会结块、好不好打\n5. 价格/克数划不划算、开封新鲜度'};
+function median(a){a=a.filter(x=>!isNaN(x)).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:NaN}
+function addRow(v){v=v||['','','','','','',''];const tb=document.querySelector('#shelfTbl tbody');const tr=document.createElement('tr');
+tr.innerHTML=v.map(x=>`<td><input value="${(x||'').replace(/"/g,'&quot;')}"></td>`).join('')+'<td class="flagCell"></td>';
+tr.querySelectorAll('input').forEach(i=>i.oninput=()=>{save();flags()});tb.appendChild(tr);flags()}
+function rows(){return[...document.querySelectorAll('#shelfTbl tbody tr')].map(tr=>[...tr.querySelectorAll('input')].map(i=>i.value))}
+function flags(){const r=rows();const mp=median(r.map(x=>parseFloat(x[2]))),mr=median(r.map(x=>parseFloat(String(x[3]).replace(/,/g,''))));
+document.querySelectorAll('#shelfTbl tbody tr').forEach((tr,i)=>{const p=parseFloat(r[i][2]),rv=parseFloat(String(r[i][3]).replace(/,/g,''));
+const f=(!isNaN(p)&&!isNaN(rv)&&rv<mr/2&&p>=mp)?'⭐ 评论少价不低在前排，重点拆':'';const c=tr.querySelector('.flagCell');c.textContent=f;c.className='flagCell'+(f?' flag':'')})}
+function save(){const d={};FIELDS.forEach(id=>d[id]=document.getElementById(id).value);d.rows=rows();d.rankRows=genRows('rankTbl');localStorage.setItem(KEY,JSON.stringify(d));
+renderReport();document.getElementById('saved').textContent='已自动保存 '+new Date().toLocaleTimeString()}
+function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!d){d=Object.assign({},DEFAULTS);d.rows=[['1','','','','','自然',''],['2','','','','','自然',''],['3','','','','','广告',''],['4','','','','','自然',''],['5','','','','','自然',''],['6','','','','','自然','']]}
+FIELDS.forEach(id=>{document.getElementById(id).value=d[id]||'';document.getElementById(id).oninput=save});
+(d.rows&&d.rows.length?d.rows:[['','','','','','','']]).forEach(addRow)}
+document.getElementById('shotFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=document.getElementById('shotImg');img.src=URL.createObjectURL(f);img.style.display='block'};
+function v(id){return document.getElementById(id).value.trim()}
+function exportMd(){let md=`#带业务 货架洞察：${v('cat')}\n\n站点：${v('site')}\n\n## 1. 列战场\n`;
+PILES.forEach((p,i)=>{md+=`\n**${p[0]}**（${p[1]}）\n`+v('pile'+i).split('\n').filter(Boolean).map(x=>'- '+x).join('\n')+'\n'});
+md+=`\n## 2. 挑战场\n\n**${v('challenge')}**——${v('challengeWhy')}\n\n## 3. 看货架\n\n（首页截图贴帖子里）\n\n| 位置 | 品牌/产品 | 价格$ | 评论数 | 评分 | 广告/自然 | 主图在答什么 |\n|---|---|---|---|---|---|---|\n`;
+rows().filter(r=>r.some(Boolean)).forEach(r=>md+='| '+r.join(' | ')+' |\n');
+md+=`\n**谁在买位置：**${v('adBuyer')}\n\n**凭什么上去/低价为何靠后：**${v('whyFront')}\n\n**用户任务与最优解：**${v('userTask')}\n\n## 4. 读人 + 确认清单\n\n${v('persona')}\n\n${v('checklist')}\n\n## 5. 检查赢图：${v('winner')}\n\n- 任务一 吸睛：${v('t1')}\n- 任务二 这是什么：${v('t2')}\n- 任务三 不一样：${v('t3')}\n- 任务四 确认清单逐条：\n${v('t4')}\n\n**副图/A+ 怎么答没答项：**${v('detail')}\n\n**销量高却排在后面：**${v('explainBack')}\n\n## 6. 下判断\n\n${v('judge')}\n\n**虚拟主图：**\n${v('virtualMain')}\n\n**最意外的发现：**${v('surprise')}\n`;
+md+=`\n## 7. 自然位标杆\n\n| 关键词 | 我的自然位 | 我的广告位 | 标杆 | 标杆自然位 | 差距 | 判断 |\n|---|---|---|---|---|---|---|\n`;
+genRows('rankTbl').filter(r=>r.some(Boolean)).forEach(r=>md+='| '+r.join(' | ')+' |\n');
+md+=`\n## 8. 否定词清单\n\n${v('negCopy')}\n\n## 9. 竞对对比\n\n**业务档案**\n${v('compArchive')}\n\n**品类特征覆盖**\n${v('compFeature')}\n\n**每家最硬的一张牌**\n${v('compCard')}\n\n## 10. 图片与卖点诊断\n\n${v('imgMatrix')}\n\n${v('imgCompare')}\n\n## 11. 广告动作清单\n\n**规矩**\n${v('adRules')}\n\n${v('adActions')}\n`;
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([md],{type:'text/markdown'}));a.download='货架洞察作业.md';a.click()}
+
+function addGen(id,v){const tb=document.querySelector('#'+id+' tbody');const n=tb.parentElement.querySelectorAll('th').length;const tr=document.createElement('tr');
+v=v||Array(n).fill('');tr.innerHTML=v.map(x=>`<td><input value="${(x||'').replace(/"/g,'&quot;')}"></td>`).join('');
+tr.querySelectorAll('input').forEach(i=>i.oninput=()=>{save();rankGap()});tb.appendChild(tr);rankGap()}
+function genRows(id){return[...document.querySelectorAll('#'+id+' tbody tr')].map(tr=>[...tr.querySelectorAll('input')].map(i=>i.value))}
+function rankGap(){document.querySelectorAll('#rankTbl tbody tr').forEach(tr=>{const ins=tr.querySelectorAll('input');const a=parseFloat(ins[1].value),b=parseFloat(ins[4].value);
+ins[5].value=(!isNaN(a)&&!isNaN(b))?String(a-b):'—'})}
+function runNeg(){const clickT=parseFloat(v('negClick'))||15,cvrT=(parseFloat(v('negCvr'))||2)/100;
+const lines=v('negInput').split('\n').map(x=>x.trim()).filter(Boolean);let data=[];
+lines.forEach(l=>{const p=l.split(/[,\t]/).map(x=>x.trim());if(p.length<4)return;const c=parseFloat(p[1]),sp=parseFloat(p[2]),o=parseFloat(p[3]);
+if(isNaN(c)||isNaN(sp)||isNaN(o))return;data.push({term:p[0],c,sp,o,cvr:c?o/c:0})});
+const spendSorted=[...data].sort((a,b)=>b.sp-a.sp);const topSpend=new Set(spendSorted.slice(0,Math.ceil(data.length*0.2)).map(x=>x.term));
+let cand=data.filter(d=>(d.c>=clickT&&d.o===0)||(d.cvr<cvrT&&topSpend.has(d.term)&&d.o<2));
+const core=v('challenge').toLowerCase();
+cand=cand.map(d=>{let sug,why;if(d.o>=2){sug='慎否';why='已有订单，保护'}else if(core&&d.term.toLowerCase().includes(core)){sug='慎否';why='含核心词，保护'}
+else if(d.c>=clickT&&d.o===0){sug='精准否定';why=`${d.c}点击0单`}else{sug='慎否';why=`CVR ${(d.cvr*100).toFixed(1)}% 花费前20%`};return{...d,sug,why}});
+const roots={};cand.forEach(d=>d.term.toLowerCase().split(/\s+/).forEach(w=>{if(['the','for','with','and','of'].includes(w))return;(roots[w]=roots[w]||[]).push(d.term)}));
+const rootList=Object.entries(roots).filter(([w,t])=>t.length>=2);
+let h=`<p class="sub">共 ${data.length} 词，候选 ${cand.length} 条。慎否/不相关需人工确认，不自动判死。</p><div class="tblwrap"><table><thead><tr><th>词</th><th>点击</th><th>花费</th><th>订单</th><th>CVR</th><th>建议</th><th>理由</th></tr></thead><tbody>`;
+cand.forEach(d=>h+=`<tr><td>${d.term}</td><td>${d.c}</td><td>$${d.sp.toFixed(2)}</td><td>${d.o}</td><td>${(d.cvr*100).toFixed(1)}%</td><td>${d.sug}</td><td>${d.why}</td></tr>`);
+h+='</tbody></table></div>';
+if(rootList.length)h+='<p class="sub" style="margin-top:10px">词根候选（词组否定杀伤面大，必须人工确认）：'+rootList.map(([w,t])=>`${w}（${t.length}条）`).join('、')+'</p>';
+document.getElementById('negOut').innerHTML=h;
+document.getElementById('negCopy').value='精准否定:\n'+cand.filter(d=>d.sug==='精准否定').map(d=>d.term).join('\n');save()}
+
+
+const TPL={shelf:'position,brand,price,reviews,rating,ad_type,main_image_note\n1,Example Brand,14.99,320,4.5,自然,主图答有机+产地\n',
+rank:'keyword,my_organic_rank,my_ad_rank,benchmark,benchmark_rank,judgment\nmatcha ceremonial grade,,,Example B0XXXX,3,\n',
+comp:'asin_brand,price,rating,reviews,monthly_sales,launch_date,bsr,variants,video_aplus_store,images\nExample B0XXXX,14.99,4.5,320,1000,2024-01-01,5000,3,有A+,7\n',
+neg:'term,clicks,spend,orders\nmatcha whisk,25,18.50,0\n'};
+function dlTpl(k){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+TPL[k]],{type:'text/csv'}));a.download='shelf-'+k+'-template.csv';a.click()}
+function parseCsv(text){const lines=text.replace(/^\ufeff/,'').split(/\r?\n/).filter(x=>x.trim());if(!lines.length)return{head:[],rows:[]};
+const delim=lines[0].includes('\t')?'\t':',';const split=l=>{let out=[],cur='',q=false;for(let i=0;i<l.length;i++){const c=l[i];
+if(q){if(c==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}else if(c==='"')q=true;else if(c===delim){out.push(cur.trim());cur=''}else cur+=c}out.push(cur.trim());return out};
+const head=split(lines[0]).map(x=>x.toLowerCase());const rows=lines.slice(1).map(split).map(p=>{const o={};head.forEach((h,i)=>o[h]=p[i]||'');return o});return{head,rows}}
+document.getElementById('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;const{head,rows}=parseCsv(await f.text());
+const msg=document.getElementById('importMsg');
+if(head.includes('position')){document.querySelector('#shelfTbl tbody').innerHTML='';
+shelfExtra=rows;rows.forEach(r=>addRow([r.position,r.brand,r.price,r.reviews,r.rating,r.ad_type,r.main_image_note]));renderReport();msg.textContent=`已导入货架 ${rows.length} 行`}
+else if(head.includes('keyword')){document.querySelector('#rankTbl tbody').innerHTML='';
+rows.forEach(r=>addGen('rankTbl',[r.keyword,r.my_organic_rank,r.my_ad_rank,r.benchmark,r.benchmark_rank,'',r.judgment||'']));renderReport();msg.textContent=`已导入自然位 ${rows.length} 行`}
+else if(head.includes('asin_brand')){document.getElementById('compArchive').value=rows.map(r=>[r.asin_brand,r.price,r.rating,r.reviews,r.monthly_sales,r.launch_date,r.bsr,r.variants,r.video_aplus_store,r.images].join(',')).join('\n');
+msg.textContent=`已导入竞对 ${rows.length} 行`}
+else if(head.includes('term')){document.getElementById('negInput').value=rows.map(r=>[r.term,r.clicks,r.spend,r.orders].join(',')).join('\n');runNeg();
+msg.textContent=`已导入搜索词 ${rows.length} 行并筛否词`}
+else{msg.textContent='表头不认识，请用模板格式：'+head.join(',')}save()};
+
+
+let shelfExtra=[];
+function renderReport(){
+ const r=rows();const colors=['#c77414','#0f766e','#d9a05b','#c9b896','#8a7f6a','#7d8fa3','#b7c0c9','#d8d3c8'];
+ const withShare=r.map((x,i)=>({x,share:parseFloat((shelfExtra[i]||{}).traffic_share),dep:(shelfExtra[i]||{}).dependency})).filter(o=>!isNaN(o.share));
+ if(withShare.length){const total=withShare.reduce((a,o)=>a+o.share,0);
+  document.getElementById('shareView').innerHTML=`<b>${v('challenge')}</b> <span class="hint">份额${total<40?'分散 · 有机会抢':total<70?'头部集中':'高度集中'}</span>
+  <div style="display:flex;height:26px;border-radius:6px;overflow:hidden;margin:10px 0;background:#eceae4">${withShare.map((o,i)=>`<div style="width:${o.share}%;background:${colors[i%8]}" title="${o.x[1]} ${o.share}%"></div>`).join('')}</div>
+  <div style="font-size:13px;line-height:1.9">${withShare.map((o,i)=>`<span style="color:${colors[i%8]}">■</span> ${o.x[1]} <b>${o.share}%</b>${o.dep?` · 依赖${o.dep}%`:''}`).join(' &nbsp; ')}</div>`}
+ const rr=genRows('rankTbl').filter(x=>x.some(Boolean));
+ if(rr.length)document.getElementById('matrixView').innerHTML='<div class="tblwrap"><table><thead><tr><th>关键词</th><th>我的自然位</th><th>我的广告位</th><th>标杆</th><th>标杆自然位</th><th>差距</th><th>标杆/建议</th></tr></thead><tbody>'+
+  rr.map(x=>`<tr><td><b>${x[0]}</b></td><td>${x[1]||'未上榜'}</td><td>${x[2]||'—'}</td><td>${x[3]}</td><td>${x[4]}</td><td>${x[5]}</td><td>${x[6]||''}</td></tr>`).join('')+'</tbody></table></div>';
+ const cf=v('compFeature').split('\n').filter(Boolean);
+ if(cf.length)document.getElementById('gapView').innerHTML='<div class="tblwrap"><table><tbody>'+
+  cf.map(l=>'<tr>'+l.split('|').map(c=>`<td>${c.trim()}</td>`).join('')+'</tr>').join('')+'</tbody></table></div>'}
+
+load();
+(function(){let d;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){};(d&&d.rankRows&&d.rankRows.length?d.rankRows:[['matcha ceremonial grade','','','','','',''],['','','','','','',''],['','','','','','','']]).forEach(r=>addGen('rankTbl',r))})();
+</script></body></html>
